@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Qo'l Effekt</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <canvas id="stage" width="1280" height="720"></canvas>
+    <video id="video" playsinline muted></video>
+
+    <div class="hud top">
+      <span class="chip">QO'L EFFEKT</span>
+      <span class="chip">SILTASH <b id="count">0</b></span>
+      <span class="chip">REKORD <b id="best">0.0</b></span>
+    </div>
+    <div class="hud bottom">
+      <span class="chip">TEZLIK <span class="meter"><i id="meter"></i></span></span>
+    </div>
+
+    <div id="overlay">
+      <h1>Qo'lingni silta!</h1>
+      <p>Video qurilmangizdan tashqariga yuborilmaydi.</p>
+      <button id="start" disabled>Model yuklanmoqda…</button>
+      <p id="error" role="alert"></p>
+    </div>
+  </main>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
