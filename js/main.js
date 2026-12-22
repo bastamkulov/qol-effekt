@@ -2,7 +2,9 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
 import { GESTURES, createTracker } from "./gestures.js";
 import { createEffects } from "./effects.js";
 import { initSound, playHit } from "./sound.js";
-import { SWIPE } from "./config.js";
+import { SWIPE, HAND_STYLE } from "./config.js";
+import { drawSkeleton } from "./skeleton.js";
+import { drawBox } from "./box.js";
 
 const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
@@ -19,10 +21,12 @@ let count = 0;
 let best = 0;
 let lastFrame = -1;
 let hands = [];
+let frames = 0;
+let fpsSince = 0;
 
 async function loadModel() {
   const vision = await FilesetResolver.forVisionTasks(WASM);
-  const options = (delegate) => ({ baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: "VIDEO", numHands: 2 });
+  const options = (delegate) => ({ baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: "VIDEO", numHands: 2, minHandDetectionConfidence: 0.3, minHandPresenceConfidence: 0.3, minTrackingConfidence: 0.3 });
   try {
     return await HandLandmarker.createFromOptions(vision, options("GPU"));
   } catch {
@@ -31,15 +35,20 @@ async function loadModel() {
 }
 
 function drawHand(hand, label) {
-  const xs = hand.points.map((p) => p.x);
-  const ys = hand.points.map((p) => p.y);
-  const x = Math.min(...xs) - 20;
-  const y = Math.min(...ys) - 20;
-  ctx.strokeStyle = ctx.fillStyle = label === "CHAP" ? "#2ee6a6" : "#b78bff";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(x, y, Math.max(...xs) - x + 20, Math.max(...ys) - y + 20);
-  ctx.font = "700 20px ui-monospace, monospace";
-  ctx.fillText(label, x, y - 8);
+  const color = label === "CHAP" ? "#2ee6a6" : "#b78bff";
+  const unit = canvas.width / 1280;
+  (HAND_STYLE === "dots" ? drawSkeleton : drawBox)(ctx, hand.points, color);
+
+  // Yorliq qo'l ustida turadi.
+  const x = Math.min(...hand.points.map((p) => p.x));
+  const y = Math.min(...hand.points.map((p) => p.y)) - 24 * unit;
+  ctx.font = `800 ${18 * unit}px ui-monospace, monospace`;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x, y - 22 * unit, ctx.measureText(label).width + 20 * unit, 30 * unit, 8 * unit);
+  ctx.fill();
+  ctx.fillStyle = "#0b0b12";
+  ctx.fillText(label, x + 10 * unit, y);
 }
 
 function loop() {
@@ -55,6 +64,12 @@ function loop() {
 
   if (video.currentTime !== lastFrame) {
     lastFrame = video.currentTime;
+    frames++;
+    if (now - fpsSince >= 1000) {
+      $("fps").textContent = Math.round((frames * 1000) / (now - fpsSince));
+      frames = 0;
+      fpsSince = now;
+    }
     const result = landmarker.detectForVideo(video, now);
     const detections = result.landmarks.map((points) =>
       points.map((p) => ({ x: (1 - p.x) * canvas.width, y: p.y * canvas.height })));
@@ -85,7 +100,7 @@ async function start() {
   $("error").textContent = "";
   try {
     await initSound();
-    video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720, facingMode: "user" } });
+    video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 960 }, height: { ideal: 540 }, facingMode: "user" } });
     await video.play();
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;

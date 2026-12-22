@@ -18,28 +18,32 @@ export const swipe = {
 
 export const GESTURES = [swipe];
 
+const MEMORY_MS = 300;
+
 // Kadrlar orasida qo'llarni bir-biriga bog'laydi va tezligini hisoblaydi.
 // `detections` — har bir qo'l uchun 21 ta nuqta (piksel koordinatalarida).
 export function createTracker() {
-  let hands = [];
+  let memory = [];
   return function update(detections, now) {
-    const free = [...hands];
-    hands = detections.map((points) => {
+    // Tez yoki yonbosh qo'l bir necha kadr ko'rinmay qolishi mumkin, shuning uchun uni biroz eslab turamiz.
+    const free = memory.filter((h) => now - h.time < MEMORY_MS);
+    const hands = detections.map((points) => {
       const { x, y } = points[9]; // kaft markazi
       const size = Math.max(dist(points[0], points[9]), 1);
       let prev = null;
       for (const h of free) {
-        if (dist(h, { x, y }) < size * 4 && (!prev || dist(h, { x, y }) < dist(prev, { x, y }))) prev = h;
+        if (dist(h, { x, y }) < size * 6 && (!prev || dist(h, { x, y }) < dist(prev, { x, y }))) prev = h;
       }
       let speed = 0;
       if (prev) {
         free.splice(free.indexOf(prev), 1);
         const dt = Math.max((now - prev.time) / 1000, 0.001);
         const raw = dist(prev, { x, y }) / size / dt;
-        speed = prev.speed * 0.4 + raw * 0.6; // titrashni yumshatish
+        speed = prev.speed * 0.2 + raw * 0.8; // titrashni yumshatish
       }
       return { x, y, size, speed, points, time: now, state: prev?.state ?? {} };
     });
+    memory = [...hands, ...free];
     return hands;
   };
 }

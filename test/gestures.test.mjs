@@ -29,3 +29,21 @@ test("to'xtab qayta siltasa ikki marta hisoblanadi", () => {
 test("uzoqdagi qo'l sakrashi tezlik deb olinmaydi", () => {
   assert.equal(run([100, 900]), 0);
 });
+
+test("past FPS'da tez siltash ham hisoblanadi", () => {
+  const track = createTracker();
+  let events = 0;
+  [100, 550, 1000].forEach((x, i) => {
+    for (const h of track([hand(x)], i * 100)) if (swipe.detect(h, i * 100)) events++;
+  });
+  assert.equal(events, 1);
+});
+
+test("siltash paytida qo'l bir-ikki kadr yo'qolsa ham hisoblanadi", () => {
+  const track = createTracker();
+  let events = 0;
+  [[hand(100)], [], [], [hand(600)]].forEach((frame, i) => {
+    for (const h of track(frame, i * 50)) if (swipe.detect(h, i * 50)) events++;
+  });
+  assert.equal(events, 1);
+});
